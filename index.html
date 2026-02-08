@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Love Story for ZuZu Boss ❤️</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700&display=swap');
+
+        :root {
+            --primary: #ff4d6d;
+            --secondary: #ff8fa3;
+            --accent: #590d22;
+            --bg-gradient: linear-gradient(135deg, #fff0f3 0%, #ffccd5 100%);
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--accent);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .game-container {
+            position: relative;
+            z-index: 10;
+            width: 85%;
+            max-width: 400px;
+            background: var(--glass);
+            border-radius: 30px;
+            padding: 2.5rem 1.5rem;
+            box-shadow: 0 20px 50px rgba(255, 77, 109, 0.25);
+            border: 4px solid #fff;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.2rem;
+            color: var(--primary);
+            margin: 0 0 1rem 0;
+            line-height: 1.2;
+            text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.5);
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            line-height: 1.5;
+        }
+
+        .avatar-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 15px;
+            margin: 20px 0;
+            height: 80px;
+        }
+
+        .avatar {
+            font-size: 4rem;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.1));
+            transition: transform 0.3s;
+        }
+
+        .bounce {
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            to {
+                transform: translateY(-15px);
+            }
+        }
+
+        .btn {
+            background: var(--primary);
+            background: linear-gradient(45deg, #ff4d6d, #ff758f);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            margin-top: 15px;
+            box-shadow: 0 8px 15px rgba(255, 77, 109, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 4px 5px rgba(255, 77, 109, 0.2);
+        }
+
+        .score-board {
+            position: absolute;
+            top: -20px;
+            right: 20px;
+            background: #fff;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            font-family: 'Fredoka', sans-serif;
+            border: 2px solid var(--secondary);
+            z-index: 20;
+        }
+
+        /* Interactions */
+        .draggable {
+            font-size: 4rem;
+            cursor: grab;
+            position: fixed;
+            z-index: 100;
+            touch-action: none;
+            user-select: none;
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
+            transition: transform 0.1s;
+        }
+
+        .draggable:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+
+        .drop-target {
+            filter: drop-shadow(0 0 15px var(--primary));
+            transform: scale(1.1);
+        }
+
+        .falling-item {
+            position: fixed;
+            font-size: 3rem;
+            z-index: 50;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #hug-meter-container {
+            width: 100%;
+            height: 24px;
+            background: #ffe5ea;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 3px solid #ffb3c1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #hug-meter-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff4d6d, #ff8fa3);
+            transition: width 0.2s ease-out;
+            border-radius: 8px;
+        }
+
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="canvas-overlay"></canvas>
+
+    <!-- Audio -->
+    <audio id="bg-music" loop>
+        <source src="love_theme.mp3" type="audio/mpeg">
+    </audio>
+    <button id="music-btn"
+        style="position: fixed; top: 20px; left: 20px; z-index: 200; font-size: 2rem; background:none; border:none; cursor:pointer; opacity: 0.7;">🔇</button>
+
+    <div class="game-container" id="game-ui">
+        <div class="score-board">Love Points: <span id="score">0</span></div>
+        <div id="scene-content"></div>
+    </div>
+
+    <script>
+        // --- Engine & State ---
+        const state = {
+            scene: 0,
+            score: 0,
+            musicOn: false
+        };
+
+        const elements = {
+            canvas: document.getElementById('canvas-overlay'),
+            ctx: document.getElementById('canvas-overlay').getContext('2d'),
+            ui: document.getElementById('scene-content'),
+            score: document.getElementById('score'),
+            musicBtn: document.getElementById('music-btn'),
+            audio: document.getElementById('bg-music')
+        };
+
+        // --- Window Resize ---
+        function resize() {
+            elements.canvas.width = window.innerWidth;
+            elements.canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Particles ---
+        let particles = [];
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'confetti', 'heart', 'star'
+                this.size = Math.random() * 10 + 5;
+                this.color = ['#ff4d6d', '#ff8fa3', '#fff0f3', '#590d22', '#ffccd5'][Math.floor(Math.random() * 5)];
+                this.speedX = (Math.random() - 0.5) * 6;
+                this.speedY = Math.random() * -5 - 2;
+                this.gravity = 0.2;
+                this.rotation = Math.random() * 360;
+                this.rotSpeed = (Math.random() - 0.5) * 10;
+                this.life = 1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += this.gravity;
+                this.rotation += this.rotSpeed;
+                this.life -= 0.01;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation * Math.PI / 180);
+                ctx.globalAlpha = this.life;
+
+                if (this.type === 'heart') {
+                    ctx.font = `${this.size * 2}px Arial`;
+                    ctx.fillText('❤️', 0, 0);
+                } else {
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                }
+                ctx.restore();
+            }
+        }
+
+        function spawnParticles(x, y, type = 'confetti', count = 10) {
+            for (let i = 0; i < count; i++) particles.push(new Particle(x, y, type));
+        }
+
+        function renderLoop() {
+            elements.ctx.clearRect(0, 0, elements.canvas.width, elements.canvas.height);
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => { p.update(); p.draw(elements.ctx); });
+            requestAnimationFrame(renderLoop);
+        }
+        renderLoop();
+
+        // --- Logic ---
+        function updateScore(pts) {
+            state.score += pts;
+            elements.score.textContent = state.score;
+            spawnParticles(window.innerWidth - 50, 50, 'heart', 5);
+        }
+        window.updateScore = updateScore;
+
+        function nextScene() {
+            if (state.scene < scenes.length - 1) {
+                state.scene++;
+                loadScene();
+            }
+        }
+        window.nextScene = nextScene;
+
+        function loadScene() {
+            const scene = scenes[state.scene];
+            elements.ui.style.opacity = 0;
+
+            setTimeout(() => {
+                elements.ui.innerHTML = scene.html;
+                elements.ui.style.opacity = 1;
+                if (scene.init) scene.init();
+
+                // Audio autoplay hack
+                if (state.scene === 1 && !state.musicOn) toggleMusic();
+            }, 300);
+        }
+
+        function toggleMusic() {
+            if (!state.musicOn) {
+                elements.audio.play().then(() => {
+                    state.musicOn = true;
+                    elements.musicBtn.textContent = '🎵';
+                }).catch(() => console.log('Autoplay blocked'));
+            } else {
+                elements.audio.pause();
+                state.musicOn = false;
+                elements.musicBtn.textContent = '🔇';
+            }
+        }
+        elements.musicBtn.onclick = toggleMusic;
+
+        // --- Scenes ---
+        const scenes = [
+            {
+                html: `
+                    <h1>For ZuZu Boss ❤️</h1>
+                    <div class="avatar-container">
+                        <div class="avatar bounce">👨‍💻</div>
+                        <div class="avatar bounce">👸</div>
+                    </div>
+                    <p>Ready for your Valentine's surprise?</p>
+                    <button class="btn pulse" onclick="nextScene()">Start Story 💖</button>
+                `
+            },
+            {
+                html: `
+                    <h1>🌹 Rose Day</h1>
+                    <p>Drag the rose to ZuZu Boss!</p>
+                    <div class="avatar-container">
+                        <div class="avatar" id="zuzu-avatar">👸</div>
+                    </div>
+                    <div style="height: 100px;"></div>
+                `,
+                init: () => {
+                    const rose = document.createElement('div');
+                    rose.textContent = '🌹';
+                    rose.className = 'draggable pulse';
+                    rose.style.left = '50%';
+                    rose.style.bottom = '15%';
+                    rose.style.transform = 'translate(-50%, 0)';
+                    document.body.appendChild(rose);
+
+                    let isDragging = false;
+
+                    const onMove = (e) => {
+                        if (!isDragging) return;
+                        const t = e.touches ? e.touches[0] : e;
+                        rose.style.left = t.clientX + 'px';
+                        rose.style.top = t.clientY + 'px';
+                        rose.style.transform = 'translate(-50%, -50%)';
+
+                        // Check collision
+                        const target = document.getElementById('zuzu-avatar').getBoundingClientRect();
+                        if (t.clientX > target.left && t.clientX < target.right &&
+                            t.clientY > target.top && t.clientY < target.bottom) {
+                            document.getElementById('zuzu-avatar').classList.add('drop-target');
+                        } else {
+                            document.getElementById('zuzu-avatar').classList.remove('drop-target');
+                        }
+                    };
+
+                    const onEnd = (e) => {
+                        if (!isDragging) return;
+                        isDragging = false;
+
+                        const t = e.changedTouches ? e.changedTouches[0] : e;
+                        const target = document.getElementById('zuzu-avatar').getBoundingClientRect();
+
+                        if (t.clientX > target.left && t.clientX < target.right &&
+                            t.clientY > target.top && t.clientY < target.bottom) {
+                            rose.remove();
+                            spawnParticles(target.left + target.width / 2, target.top + target.height / 2, 'heart', 30);
+                            updateScore(20);
+                            setTimeout(nextScene, 1000);
+                        } else {
+                            rose.style.left = '50%';
+                            rose.style.top = '';
+                            rose.style.bottom = '15%';
+                            rose.style.transform = 'translate(-50%, 0)';
+                        }
+
+                        document.removeEventListener('mousemove', onMove);
+                        document.removeEventListener('mouseup', onEnd);
+                        document.removeEventListener('touchmove', onMove);
+                        document.removeEventListener('touchend', onEnd);
+                    };
+
+                    const onStart = (e) => {
+                        isDragging = true;
+                        e.preventDefault(); // prevent scroll
+                        document.addEventListener('mousemove', onMove);
+                        document.addEventListener('mouseup', onEnd);
+                        document.addEventListener('touchmove', onMove, { passive: false });
+                        document.addEventListener('touchend', onEnd);
+                    };
+
+                    rose.addEventListener('mousedown', onStart);
+                    rose.addEventListener('touchstart', onStart);
+                }
+            },
+            {
+                html: `
+                    <h1>🍫 Chocolate Day</h1>
+                    <p>Catch 5 Falling Chocolates!</p>
+                    <h2 id="catch-score">0 / 5</h2>
+                `,
+                init: () => {
+                    let caught = 0;
+                    const spawner = setInterval(() => {
+                        if (caught >= 5) {
+                            clearInterval(spawner);
+                            return;
+                        }
+                        const choco = document.createElement('div');
+                        choco.textContent = Math.random() > 0.5 ? '🍫' : '🍬';
+                        choco.className = 'falling-item';
+                        choco.style.left = Math.random() * (window.innerWidth - 60) + 'px';
+                        choco.style.top = '-60px';
+                        document.body.appendChild(choco);
+
+                        let posY = -60;
+                        const fall = setInterval(() => {
+                            posY += 5;
+                            choco.style.top = posY + 'px';
+                            if (posY > window.innerHeight) {
+                                clearInterval(fall);
+                                choco.remove();
+                            }
+                        }, 16);
+
+                        const catchIt = () => {
+                            if (choco.caught) return;
+                            choco.caught = true;
+                            caught++;
+                            document.getElementById('catch-score').textContent = `${caught} / 5`;
+                            spawnParticles(parseFloat(choco.style.left), posY, 'confetti', 15);
+                            updateScore(10);
+                            choco.remove();
+                            clearInterval(fall);
+
+                            if (caught === 5) {
+                                setTimeout(nextScene, 1000);
+                            }
+                        };
+
+                        choco.addEventListener('mousedown', catchIt);
+                        choco.addEventListener('touchstart', catchIt);
+
+                    }, 800);
+                }
+            },
+            {
+                html: `
+                    <h1>🤗 Hug Day</h1>
+                    <p>Tap Fast to Fill the Hug Meter!</p>
+                    <div id="hug-meter-container"><div id="hug-meter-fill"></div></div>
+                    <button id="hug-btn" class="btn" style="transform: scale(1.2)">HUG MEEE! 🤗</button>
+                `,
+                init: () => {
+                    const btn = document.getElementById('hug-btn');
+                    const fill = document.getElementById('hug-meter-fill');
+                    let progress = 0;
+
+                    btn.onclick = () => {
+                        progress += 15;
+                        if (progress > 100) progress = 100;
+                        fill.style.width = progress + '%';
+                        spawnParticles(window.innerWidth / 2, window.innerHeight / 2, 'heart', 2);
+
+                        if (progress === 100) {
+                            btn.disabled = true;
+                            btn.textContent = "SENDING HUG... ❤️";
+                            updateScore(50);
+                            setTimeout(nextScene, 1500);
+                        }
+                    };
+                }
+            },
+            {
+                html: `
+                    <h1>🤝 Promise Day</h1>
+                    <p>What do you promise ZuZu Boss?</p>
+                    <button class="btn" onclick="updateScore(10); nextScene()">To buy you fries 🍟</button>
+                    <button class="btn" onclick="updateScore(30); nextScene()">To annoy you with love 😜</button>
+                    <button class="btn" onclick="updateScore(50); nextScene()">To share my Netflix password 📺</button>
+                `
+            },
+            {
+                html: `
+                    <h1>💘 Valentine's Day</h1>
+                    <div class="avatar-container">
+                        <div class="avatar bounce">👨‍💻</div>
+                    </div>
+                    <p>I have one important question...</p>
+                    <button class="btn" onclick="nextScene()">Ask Me 🫣</button>
+                `
+            },
+            {
+                html: `
+                    <h1>Will You Be My Valentine?</h1>
+                    <div class="avatar-container">
+                        <div class="avatar pulse" style="font-size: 5rem;">❤️</div>
+                    </div>
+                `,
+                init: () => {
+                    const yesBtn = document.createElement('button');
+                    yesBtn.textContent = "YES! Always! 😍";
+                    yesBtn.className = 'btn';
+                    yesBtn.onclick = () => {
+                        spawnParticles(window.innerWidth / 2, window.innerHeight / 2, 'heart', 100);
+                        updateScore(1000);
+                        nextScene();
+                    };
+                    document.querySelector('.game-container').appendChild(yesBtn);
+
+                    // No button runs away
+                    const noBtn = document.createElement('button');
+                    noBtn.textContent = "No 😢";
+                    noBtn.className = 'btn';
+                    noBtn.style.background = '#ccc';
+                    noBtn.style.marginTop = '10px';
+                    noBtn.onmouseover = () => {
+                        noBtn.style.position = 'absolute';
+                        noBtn.style.left = Math.random() * 80 + '%';
+                        noBtn.style.top = Math.random() * 80 + '%';
+                    };
+                    document.querySelector('.game-container').appendChild(noBtn);
+                }
+            },
+            {
+                html: `
+                    <h1>Forever & Always</h1>
+                    <p>ZuZu Boss, you are my favorite person.</p>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: var(--primary);">Total Love Score: <span id="final-score">0</span></p>
+                    <button class="btn" onclick="location.reload()">Replay Our Story 💌</button>
+                `,
+                init: () => {
+                    document.getElementById('final-score').textContent = state.score;
+                    setInterval(() => spawnParticles(Math.random() * window.innerWidth, -10, 'confetti'), 200);
+                }
+            }
+        ];
+
+        // Start
+        loadScene();
+
+    </script>
+</body>
+
+</html>
